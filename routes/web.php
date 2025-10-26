@@ -23,6 +23,6 @@ Route::middleware('customer.auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     
     // Route untuk CRUD Hewan Peliharaan (akan dikerjakan teman Anda)
-     Route::resource('/pets', PetController::class);
+     Route::resource('pets', PetController::class);
 
 });

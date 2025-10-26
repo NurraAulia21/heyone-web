@@ -17,4 +17,6 @@ class Pet extends Model
         'birth_date',
         'photo',
     ];
+
+    
 }
