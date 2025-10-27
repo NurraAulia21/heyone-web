@@ -44,6 +44,42 @@ class H1ApiService
     }
 
     /**
+     * Register Customer
+     */
+    public function customerRegister($data)
+    {
+        try {
+            $response = Http::timeout($this->timeout)
+                ->post($this->baseUrl . '/api/customer/register', $data);
+
+            $responseData = $response->json();
+
+            // Handle response dari h1-api
+            if ($response->successful() && isset($responseData['status']) && $responseData['status'] === 'success') {
+                return [
+                    'success' => true,
+                    'data' => $responseData,
+                    'status' => $response->status(),
+                ];
+            }
+
+            // Handle validation errors atau errors lainnya
+            return [
+                'success' => false,
+                'data' => $responseData ?? ['message' => 'Registration failed'],
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Customer Register Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Tidak dapat terhubung ke server'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
      * Get Customer Profile (Me)
      */
     public function getCustomerProfile($token)

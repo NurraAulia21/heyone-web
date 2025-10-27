@@ -59,6 +59,75 @@ class AuthController extends Controller
     }
 
     /**
+     * Tampilkan halaman register
+     */
+    public function showRegister()
+    {
+        return view('dashboard.auth.register');
+    }
+
+    /**
+      * Proses register customer
+      */
+    public function register(Request $request)
+    {
+        // Validasi input di frontend
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255',
+            'contact' => [
+                'required',
+                'string',
+                'regex:/^08[0-9]{8,13}$/',
+            ],
+            'password' => 'required|string|min:8|confirmed',
+            'address' => 'required|string',
+            'latitude' => 'required|numeric',
+            'longitude' => 'required|numeric',
+            'district' => 'nullable|string',
+            'sub_district' => 'nullable|string',
+        ], [
+            'contact.regex' => 'Nomor kontak harus diawali dengan 08 dan berisi 10-15 digit',
+            'password.confirmed' => 'Konfirmasi password tidak cocok',
+            'password.min' => 'Password minimal 8 karakter',
+        ]);
+
+        // Panggil API untuk register
+        $result = $this->apiService->customerRegister([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'contact' => $validated['contact'],
+            'password' => $validated['password'],
+            'password_confirmation' => $validated['password'],
+            'address' => $validated['address'],
+            'latitude' => $validated['latitude'],
+            'longitude' => $validated['longitude'],
+            'district' => $validated['district'] ?? null,
+            'sub_district' => $validated['sub_district'] ?? null,
+        ]);
+
+        // Jika register berhasil
+        if ($result['success']) {
+            return redirect('/')
+                ->with('registerSuccess', 'Registrasi berhasil! Silakan login dengan akun Anda.');
+        }
+
+        // Jika register gagal
+        $errorMessage = $result['data']['message'] ?? 'Registrasi gagal! Silakan coba lagi.';
+        
+        // Extract errors dari response h1-api
+        $errors = [];
+        if (isset($result['data']['errors'])) {
+            $errors = $result['data']['errors'];
+        }
+
+        return back()
+            ->withInput($request->except(['password', 'password_confirmation']))
+            ->with('registerError', $errorMessage)
+            ->withErrors($errors);
+    }
+
+    /**
      * Logout customer
      */
     public function logout(Request $request)

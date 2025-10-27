@@ -61,7 +61,14 @@
     </form>
     
     <div class="text-center mt-4">
-        <p class="text-muted">Belum punya akun? <a href="#" class="text-decoration-none">Daftar disini</a></p>
+        <p class="text-muted">Belum punya akun? <a href="{{ url('/register') }}" class="text-decoration-none">Daftar disini</a></p>
     </div>
+
+    @if(session('registerSuccess'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ session('registerSuccess') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
 </div>
 @endsection
