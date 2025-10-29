@@ -108,8 +108,9 @@
             <a class="nav-link active" href="{{ url('/dashboard') }}">
                 <i class="bi bi-house-door me-2"></i> Dashboard
             </a>
-            <a class="nav-link" href="#">
-                <i class="bi bi-card-list me-2"></i> Hewan Peliharaan
+             <a class="nav-link {{ request()->routeIs('pets.*') ? 'active' : '' }}" href="{{ route('pets.index') }}">
+                <i class="bi bi-paw"></i>
+                <span>Hewan Peliharaan</span>
             </a>
             <!-- <a class="nav-link" href="#">
                 <i class="bi bi-calendar-check me-2"></i> Jadwal Praktek

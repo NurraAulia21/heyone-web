@@ -16,6 +16,10 @@ class H1ApiService
         $this->timeout = env('H1_API_TIMEOUT', 30);
     }
 
+    /* ===================================================
+     * CUSTOMER AUTH
+     * =================================================== */
+
     /**
      * Login Customer
      */
@@ -124,6 +128,266 @@ class H1ApiService
             return [
                 'success' => false,
                 'data' => ['message' => 'Gagal logout'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /* ===================================================
+     * PET MANAGEMENT
+     * =================================================== */
+
+    /**
+     * Ambil semua data peliharaan
+     */
+    protected function apiUrl($path)
+{
+    return rtrim($this->baseUrl, '/') . '/api' . $path;
+}
+
+    public function getPets($token)
+    {
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->get($this->baseUrl . '/api/pets');
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Pets Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil data peliharaan'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
+     * Simpan data peliharaan baru
+     */
+    public function createPet($token, $data)
+{
+    try {
+
+        // Debug: tampilkan URL dan payload
+        Log::info('DEBUG createPet URL:', [
+    'baseUrl' => $this->baseUrl,
+    'full_url' => $this->baseUrl . '/pets',
+    'data' => $data
+]);
+
+
+        $response = Http::withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+            'Accept' => 'application/json',
+        ])->post($this->apiUrl('/pets'), $data);
+
+        Log::info('H1Api createPet HTTP response:', [
+            'status' => $response->status(),
+            'body' => $response->json()
+        ]);
+
+        if ($response->successful()) {
+            return [
+                'success' => true,
+                'data' => $response->json()
+            ];
+        }
+
+        return [
+            'success' => false,
+            'data' => $response->json()
+        ];
+    } catch (\Exception $e) {
+        Log::error('H1Api createPet exception: ' . $e->getMessage());
+        return [
+            'success' => false,
+            'data' => ['message' => $e->getMessage()]
+        ];
+    }
+}
+
+
+    /**
+     * Ambil detail peliharaan berdasarkan ID
+     */
+    public function getPetById($token, $id)
+{
+    try {
+
+        if (!$token) {
+    return redirect()->route('login')->with('error', 'Sesi sudah berakhir, silakan login kembali.');
+}
+
+        $response = Http::timeout($this->timeout)
+            ->withToken($token)
+            ->get($this->apiUrl('/pets/' . $id));
+
+        if ($response->successful()) {
+            return [
+                'success' => true,
+                'data' => $response->json()['data'] ?? null,
+                'status' => $response->status(),
+            ];
+        }
+
+        return [
+            'success' => false,
+            'data' => $response->json(),
+            'status' => $response->status(),
+        ];
+
+    } catch (\Exception $e) {
+        Log::error('Get Pet Detail Error: ' . $e->getMessage());
+        return [
+            'success' => false,
+            'data' => ['message' => 'Gagal mengambil detail peliharaan'],
+            'status' => 500,
+        ];
+    }
+}
+
+
+    /**
+     * Update data peliharaan
+     */
+ public function updatePet($token, $id, $data)
+{
+    try {
+        $url = $this->apiUrl('/pets/' . $id);
+        Log::info('UPDATE PET - URL:', ['url' => $url]);
+        Log::info('UPDATE PET - payload: ' . json_encode($data));
+
+
+        if (! $token) {
+            Log::warning('UPDATE PET - No token provided');
+            return [
+                'success' => false,
+                'status' => 401,
+                'data' => ['message' => 'Unauthorized - token missing']
+            ];
+        }
+
+        $response = Http::timeout($this->timeout)
+            ->withToken($token)
+            ->accept('application/json')    // penting agar backend kembalikan JSON (jangan HTML redirect)
+            ->put($url, $data);              // PUT ok karena route mendukung PUT|PATCH
+
+        Log::info('UPDATE PET - status:', ['status' => $response->status()]);
+        Log::info('UPDATE PET - raw body:', ['body' => $response->body()]);
+
+        return [
+            'success' => $response->successful(),
+            'status' => $response->status(),
+            'data' => $response->json()
+        ];
+    } catch (\Exception $e) {
+        Log::error('UpdatePet error: ' . $e->getMessage());
+        return [
+            'success' => false,
+            'status' => 500,
+            'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
+        ];
+    }
+}
+    // bagian sini: tambahkan method ini ke H1ApiService
+public function updatePetWithFile($token, $id, $data, $file)
+{
+    try {
+        $url = $this->apiUrl('/pets/' . $id);
+        Log::info('UPDATE PET (with file) - URL: ' . $url);
+        Log::info('UPDATE PET (with file) - data: ' . json_encode($data));
+
+        if (! $token) {
+            Log::warning('UPDATE PET - No token provided');
+            return [
+                'success' => false,
+                'status' => 401,
+                'data' => ['message' => 'Unauthorized - token missing']
+            ];
+        }
+
+        // agar backend menerima multipart + dianggap sebagai PUT, kirim _method=PUT
+        $multipartData = $data;
+        $multipartData['_method'] = 'PUT';
+
+        $response = Http::withToken($token)
+            ->accept('application/json')
+            ->attach('photo', fopen($file->getRealPath(), 'r'), $file->getClientOriginalName())
+            ->post($url, $multipartData);
+
+        Log::info('UPDATE PET (with file) - status: ' . $response->status());
+        Log::info('UPDATE PET (with file) - raw body: ' . $response->body());
+
+        return [
+            'success' => $response->successful(),
+            'status' => $response->status(),
+            'data' => $response->json()
+        ];
+    } catch (\Exception $e) {
+        Log::error('UpdatePetWithFile error: ' . $e->getMessage());
+        return [
+            'success' => false,
+            'status' => 500,
+            'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
+        ];
+    }
+}
+
+    /**
+     * Hapus data peliharaan
+     */
+    public function deletePet($token, $id)
+    {
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->delete($this->baseUrl . '/api/pets/' . $id);
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Delete Pet Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal menghapus data peliharaan'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /* ===================================================
+     * ANIMAL TYPE MANAGEMENT
+     * =================================================== */
+
+    /**
+     * Ambil semua jenis hewan
+     */
+    public function getAnimalTypes($token)
+    {
+        try {
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->get($this->baseUrl . '/api/animal-types');
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Animal Types Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil daftar jenis hewan'],
                 'status' => 500,
             ];
         }
