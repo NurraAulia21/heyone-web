@@ -254,39 +254,44 @@ $validated['gender'] = $genderMap[strtolower($validated['gender'])] ?? $validate
 // }
 
 
-public function edit($id)
+// PetController.php (method edit)
+public function edit(Request $request, $id)
 {
-    try {
-        // Ambil token dari session
-
-        $token = session('customer_token');
-
-        // --- 1️⃣ Ambil detail peliharaan berdasarkan ID
-        $response = $this->apiService->getPetById($token, $id);
-
-        // Cek apakah response valid
-        if (!$response['success'] || empty($response['data'])) {
-            return redirect()->route('pets.index')->with('error', 'Gagal mengambil data peliharaan.');
-        }
-
-        // Karena $response['data'] langsung berisi detail hewan
-        $pet = (object) $response['data'];
-
-        // --- 2️⃣ Ambil daftar jenis hewan (untuk dropdown)
-        $animalResponse = $this->apiService->getAnimalTypes($token);
-        $animalTypes = $animalResponse['success'] && !empty($animalResponse['data'])
-    ? $animalResponse['data']['data'] ?? []
-    : [];
-
-        Log::info('DEBUG animalTypes', $animalTypes);
-
-        // --- 3️⃣ Return ke view edit
-        return view('dashboard.pet-edit', compact('pet', 'animalTypes'));
-    } catch (\Exception $e) {
-        Log::error('Edit Pet Error: ' . $e->getMessage());
-        return redirect()->route('pets.index')->with('error', 'Terjadi kesalahan saat memuat data edit.');
+    $token = session('customer_token');
+    if (! $token) {
+        return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
     }
+
+    // 1) Ambil detail dari API
+    $res = $this->apiService->getPetById($token, $id);
+    if (!($res['success'] ?? false) || empty($res['data'])) {
+        return redirect()->route('pets.index')->with('error', 'Gagal mengambil data peliharaan.');
+    }
+
+    // 2) Normalisasi struktur data => datanya bisa di "data" atau langsung
+    $raw = $res['data'];
+    $petArr = $raw['data'] ?? $raw;
+
+    // 3) Pastikan selalu ada 'id'
+    if (!isset($petArr['id'])) {
+        $petArr['id'] = $petArr['pet_id'] ?? $petArr['uuid'] ?? $id; // fallback
+    }
+
+    // 4) Ambil daftar jenis hewan untuk dropdown
+    $animalRes   = $this->apiService->getAnimalTypes($token);
+    $animalTypes = $animalRes['data']['data'] ?? $animalRes['data'] ?? [];
+
+    // 5) Format tanggal (opsional)
+    if (!empty($petArr['birth_date'])) {
+        try { $petArr['birth_date'] = \Carbon\Carbon::parse($petArr['birth_date'])->format('Y-m-d'); } catch (\Exception $e) {}
+    }
+
+    $pet   = (object) $petArr;
+    $petId = $id; // kirim eksplisit
+
+    return view('dashboard.pet-edit', compact('pet','animalTypes','petId'));
 }
+
 
     /**
      * PUT/PATCH /pets/{id}
