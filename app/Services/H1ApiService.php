@@ -4,7 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-
+use Carbon\Carbon;
 class H1ApiService
 {
     protected $baseUrl;
@@ -180,41 +180,40 @@ class H1ApiService
     /**
      * Ambil detail peliharaan berdasarkan ID
      */
-    public function getPetById($token, $id)
+    
+
+// H1ApiService.php
+public function getPetById($token, $id)
 {
     try {
+        $response = Http::withToken($token)
+                        ->acceptJson()
+                        ->get($this->apiUrl('/pets/' . $id));
 
-        if (!$token) {
-    return redirect()->route('login')->with('error', 'Sesi sudah berakhir, silakan login kembali.');
-}
+        $json = $response->json();                 // bisa {"data": {...}} atau {...}
+        $pet  = $json['data'] ?? $json;            // flatten
 
-        $response = Http::timeout($this->timeout)
-            ->withToken($token)
-            ->get($this->apiUrl('/pets/' . $id));
-
-        if ($response->successful()) {
-            return [
-                'success' => true,
-                'data' => $response->json()['data'] ?? null,
-                'status' => $response->status(),
-            ];
+        // Normalisasi tanggal (opsional)
+        if (!empty($pet['birth_date'])) {
+            try { $pet['birth_date'] = \Carbon\Carbon::parse($pet['birth_date'])->toDateString(); } catch (\Exception $e) {}
         }
 
         return [
-            'success' => false,
-            'data' => $response->json(),
-            'status' => $response->status(),
+            'success' => $response->successful(),
+            'data'    => $pet,                      // <- langsung objek hewan
+            'status'  => $response->status(),
         ];
-
     } catch (\Exception $e) {
-        Log::error('Get Pet Detail Error: ' . $e->getMessage());
+        \Log::error('Get Pet By ID Error: '.$e->getMessage());
         return [
             'success' => false,
-            'data' => ['message' => 'Gagal mengambil detail peliharaan'],
-            'status' => 500,
+            'data'    => ['message' => 'Gagal mengambil detail peliharaan'],
+            'status'  => 500,
         ];
     }
 }
+
+
 
 
     /**
