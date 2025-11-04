@@ -240,7 +240,7 @@ public function getPetById($token, $id)
             'status'  => $response->status(),
         ];
     } catch (\Exception $e) {
-        \Log::error('Get Pet By ID Error: '.$e->getMessage());
+        Log::error('Get Pet By ID Error: '.$e->getMessage());
         return [
             'success' => false,
             'data'    => ['message' => 'Gagal mengambil detail peliharaan'],
