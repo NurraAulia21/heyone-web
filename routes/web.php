@@ -36,4 +36,11 @@ Route::middleware('customer.auth')->group(function () {
     Route::get('/pets/{id}/edit', [PetController::class, 'edit'])->name('pets.edit');
     Route::put('/pets/{id}', [PetController::class, 'update'])->name('pets.update');
     Route::delete('/pets/{id}', [PetController::class, 'destroy'])->name('pets.destroy');
+
+    Route::get('/booking', [App\Http\Controllers\Dashboard\BookingController::class, 'index'])->name('booking.index');
+    Route::get('/booking/clinic/{clinic_id}/schedules', [App\Http\Controllers\Dashboard\BookingController::class, 'schedules'])->name('booking.schedules');
+    Route::get('/booking/schedule/{schedule_id}/create', [App\Http\Controllers\Dashboard\BookingController::class, 'create'])->name('booking.create');
+    Route::post('/booking', [App\Http\Controllers\Dashboard\BookingController::class, 'store'])->name('booking.store');
+    Route::get('/booking/success', [App\Http\Controllers\Dashboard\BookingController::class, 'success'])->name('booking.success');
+    
 });

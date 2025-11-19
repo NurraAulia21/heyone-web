@@ -110,7 +110,11 @@
             </a>
              <a class="nav-link {{ request()->routeIs('pets.*') ? 'active' : '' }}" href="{{ route('pets.index') }}">
                 <i class="bi bi-paw"></i>
-                <span>Hewan Peliharaan</span>
+                <i class="bi bi-heart me-2"></i> Hewan Peliharaan
+            </a>
+            <a class="nav-link {{ request()->routeIs('booking.*') ? 'active' : '' }}" 
+                href="{{ route('booking.index') }}">
+                <i class="bi bi-calendar-check me-2"></i> Booking Appointment
             </a>
             <!-- <a class="nav-link" href="#">
                 <i class="bi bi-calendar-check me-2"></i> Jadwal Praktek

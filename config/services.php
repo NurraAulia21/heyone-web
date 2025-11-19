@@ -36,6 +36,10 @@ return [
     ],
 
     'h1api' => [
-    'url' => env('H1API_URL', 'http://127.0.0.1:8000'),
+    'url' => env('H1_API_URL', 'http://127.0.0.1:8000'),
+    ],
+
+    'kacirh1api' => [
+        'url' => env('KACIRH1_API_URL', 'http://127.0.0.1:9000'),
     ],
 ];

@@ -141,9 +141,9 @@ class H1ApiService
      * Ambil semua data peliharaan
      */
     protected function apiUrl($path)
-{
-    return rtrim($this->baseUrl, '/') . '/api' . $path;
-}
+    {
+        return rtrim($this->baseUrl, '/') . '/api' . $path;
+    }
 
     public function getPets($token)
     {
@@ -171,46 +171,46 @@ class H1ApiService
      * Simpan data peliharaan baru
      */
     public function createPet($token, $data)
-{
-    try {
+    {
+        try {
 
-        // Debug: tampilkan URL dan payload
-        Log::info('DEBUG createPet URL:', [
-    'baseUrl' => $this->baseUrl,
-    'full_url' => $this->baseUrl . '/pets',
-    'data' => $data
-]);
+            // Debug: tampilkan URL dan payload
+            Log::info('DEBUG createPet URL:', [
+        'baseUrl' => $this->baseUrl,
+        'full_url' => $this->baseUrl . '/pets',
+        'data' => $data
+    ]);
 
 
-        $response = Http::withHeaders([
-            'Authorization' => 'Bearer ' . $token,
-            'Accept' => 'application/json',
-        ])->post($this->apiUrl('/pets'), $data);
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $token,
+                'Accept' => 'application/json',
+            ])->post($this->apiUrl('/pets'), $data);
 
-        Log::info('H1Api createPet HTTP response:', [
-            'status' => $response->status(),
-            'body' => $response->json()
-        ]);
+            Log::info('H1Api createPet HTTP response:', [
+                'status' => $response->status(),
+                'body' => $response->json()
+            ]);
 
-        if ($response->successful()) {
+            if ($response->successful()) {
+                return [
+                    'success' => true,
+                    'data' => $response->json()
+                ];
+            }
+
             return [
-                'success' => true,
+                'success' => false,
                 'data' => $response->json()
             ];
+        } catch (\Exception $e) {
+            Log::error('H1Api createPet exception: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => $e->getMessage()]
+            ];
         }
-
-        return [
-            'success' => false,
-            'data' => $response->json()
-        ];
-    } catch (\Exception $e) {
-        Log::error('H1Api createPet exception: ' . $e->getMessage());
-        return [
-            'success' => false,
-            'data' => ['message' => $e->getMessage()]
-        ];
     }
-}
 
 
     /**
@@ -218,125 +218,122 @@ class H1ApiService
      */
     
 
-// H1ApiService.php
-public function getPetById($token, $id)
-{
-    try {
-        $response = Http::withToken($token)
-                        ->acceptJson()
-                        ->get($this->apiUrl('/pets/' . $id));
+    // H1ApiService.php
+    public function getPetById($token, $id)
+    {
+        try {
+            $response = Http::withToken($token)
+                            ->acceptJson()
+                            ->get($this->apiUrl('/pets/' . $id));
 
-        $json = $response->json();                 // bisa {"data": {...}} atau {...}
-        $pet  = $json['data'] ?? $json;            // flatten
+            $json = $response->json();                 // bisa {"data": {...}} atau {...}
+            $pet  = $json['data'] ?? $json;            // flatten
 
-        // Normalisasi tanggal (opsional)
-        if (!empty($pet['birth_date'])) {
-            try { $pet['birth_date'] = \Carbon\Carbon::parse($pet['birth_date'])->toDateString(); } catch (\Exception $e) {}
+            // Normalisasi tanggal (opsional)
+            if (!empty($pet['birth_date'])) {
+                try { $pet['birth_date'] = \Carbon\Carbon::parse($pet['birth_date'])->toDateString(); } catch (\Exception $e) {}
+            }
+
+            return [
+                'success' => $response->successful(),
+                'data'    => $pet,                      // <- langsung objek hewan
+                'status'  => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Pet By ID Error: '.$e->getMessage());
+            return [
+                'success' => false,
+                'data'    => ['message' => 'Gagal mengambil detail peliharaan'],
+                'status'  => 500,
+            ];
         }
-
-        return [
-            'success' => $response->successful(),
-            'data'    => $pet,                      // <- langsung objek hewan
-            'status'  => $response->status(),
-        ];
-    } catch (\Exception $e) {
-        Log::error('Get Pet By ID Error: '.$e->getMessage());
-        return [
-            'success' => false,
-            'data'    => ['message' => 'Gagal mengambil detail peliharaan'],
-            'status'  => 500,
-        ];
     }
-}
-
-
-
 
     /**
      * Update data peliharaan
      */
- public function updatePet($token, $id, $data)
-{
-    try {
-        $url = $this->apiUrl('/pets/' . $id);
-        Log::info('UPDATE PET - URL:', ['url' => $url]);
-        Log::info('UPDATE PET - payload: ' . json_encode($data));
+    public function updatePet($token, $id, $data)
+    {
+        try {
+            $url = $this->apiUrl('/pets/' . $id);
+            Log::info('UPDATE PET - URL:', ['url' => $url]);
+            Log::info('UPDATE PET - payload: ' . json_encode($data));
 
 
-        if (! $token) {
-            Log::warning('UPDATE PET - No token provided');
+            if (! $token) {
+                Log::warning('UPDATE PET - No token provided');
+                return [
+                    'success' => false,
+                    'status' => 401,
+                    'data' => ['message' => 'Unauthorized - token missing']
+                ];
+            }
+
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->accept('application/json')    // penting agar backend kembalikan JSON (jangan HTML redirect)
+                ->put($url, $data);              // PUT ok karena route mendukung PUT|PATCH
+
+            Log::info('UPDATE PET - status:', ['status' => $response->status()]);
+            Log::info('UPDATE PET - raw body:', ['body' => $response->body()]);
+
+            return [
+                'success' => $response->successful(),
+                'status' => $response->status(),
+                'data' => $response->json()
+            ];
+        } catch (\Exception $e) {
+            Log::error('UpdatePet error: ' . $e->getMessage());
             return [
                 'success' => false,
-                'status' => 401,
-                'data' => ['message' => 'Unauthorized - token missing']
+                'status' => 500,
+                'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
             ];
         }
-
-        $response = Http::timeout($this->timeout)
-            ->withToken($token)
-            ->accept('application/json')    // penting agar backend kembalikan JSON (jangan HTML redirect)
-            ->put($url, $data);              // PUT ok karena route mendukung PUT|PATCH
-
-        Log::info('UPDATE PET - status:', ['status' => $response->status()]);
-        Log::info('UPDATE PET - raw body:', ['body' => $response->body()]);
-
-        return [
-            'success' => $response->successful(),
-            'status' => $response->status(),
-            'data' => $response->json()
-        ];
-    } catch (\Exception $e) {
-        Log::error('UpdatePet error: ' . $e->getMessage());
-        return [
-            'success' => false,
-            'status' => 500,
-            'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
-        ];
     }
-}
     // bagian sini: tambahkan method ini ke H1ApiService
-public function updatePetWithFile($token, $id, $data, $file)
-{
-    try {
-        $url = $this->apiUrl('/pets/' . $id);
-        Log::info('UPDATE PET (with file) - URL: ' . $url);
-        Log::info('UPDATE PET (with file) - data: ' . json_encode($data));
+    public function updatePetWithFile($token, $id, $data, $file)
+    {
+        try {
+            $url = $this->apiUrl('/pets/' . $id);
+            Log::info('UPDATE PET (with file) - URL: ' . $url);
+            Log::info('UPDATE PET (with file) - data: ' . json_encode($data));
 
-        if (! $token) {
-            Log::warning('UPDATE PET - No token provided');
+            if (! $token) {
+                Log::warning('UPDATE PET - No token provided');
+                return [
+                    'success' => false,
+                    'status' => 401,
+                    'data' => ['message' => 'Unauthorized - token missing']
+                ];
+            }
+
+            // agar backend menerima multipart + dianggap sebagai PUT, kirim _method=PUT
+            $multipartData = $data;
+            $multipartData['_method'] = 'PUT';
+
+            $response = Http::withToken($token)
+                ->accept('application/json')
+                ->attach('photo', fopen($file->getRealPath(), 'r'), $file->getClientOriginalName())
+                ->post($url, $multipartData);
+
+            Log::info('UPDATE PET (with file) - status: ' . $response->status());
+            Log::info('UPDATE PET (with file) - raw body: ' . $response->body());
+
+            return [
+                'success' => $response->successful(),
+                'status' => $response->status(),
+                'data' => $response->json()
+            ];
+        } catch (\Exception $e) {
+            Log::error('UpdatePetWithFile error: ' . $e->getMessage());
             return [
                 'success' => false,
-                'status' => 401,
-                'data' => ['message' => 'Unauthorized - token missing']
+                'status' => 500,
+                'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
             ];
         }
-
-        // agar backend menerima multipart + dianggap sebagai PUT, kirim _method=PUT
-        $multipartData = $data;
-        $multipartData['_method'] = 'PUT';
-
-        $response = Http::withToken($token)
-            ->accept('application/json')
-            ->attach('photo', fopen($file->getRealPath(), 'r'), $file->getClientOriginalName())
-            ->post($url, $multipartData);
-
-        Log::info('UPDATE PET (with file) - status: ' . $response->status());
-        Log::info('UPDATE PET (with file) - raw body: ' . $response->body());
-
-        return [
-            'success' => $response->successful(),
-            'status' => $response->status(),
-            'data' => $response->json()
-        ];
-    } catch (\Exception $e) {
-        Log::error('UpdatePetWithFile error: ' . $e->getMessage());
-        return [
-            'success' => false,
-            'status' => 500,
-            'data' => ['message' => 'Gagal memperbarui data peliharaan', 'error' => $e->getMessage()]
-        ];
     }
-}
 
     /**
      * Hapus data peliharaan
@@ -391,4 +388,99 @@ public function updatePetWithFile($token, $id, $data, $file)
             ];
         }
     }
+
+    /* ===================================================
+    * KACIRH1-API INTEGRATION (Clinic & Booking)
+    * =================================================== */
+
+    /**
+     * Get all clinics from kacirh1-api
+     */
+    public function getClinics()
+    {
+        try {
+            $token = $this->getKacirh1Token();
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->get(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/clinics');
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Clinics Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil data klinik'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
+     * Get schedules by clinic ID from kacirh1-api
+     */
+    public function getSchedulesByClinic($clinicId)
+    {
+        try {
+            $token = $this->getKacirh1Token();
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->get(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/clinics/' . $clinicId . '/schedules');
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Schedules By Clinic Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil jadwal praktek'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
+     * Create medical transaction (booking) in kacirh1-api
+     */
+    public function createBooking($data)
+    {
+        try {
+            $token = $this->getKacirh1Token();
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->post(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/medical-transactions', $data);
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Create Booking Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal membuat booking'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
+     * Get kacirh1-api token (admin token)
+     */
+    private function getKacirh1Token()
+    {
+        // Gunakan token admin kacirh1-api yang sudah disimpan di .env
+        return env('KACIRH1_API_TOKEN');
+    }
+    
 }
