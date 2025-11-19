@@ -116,12 +116,12 @@
                 href="{{ route('booking.index') }}">
                 <i class="bi bi-calendar-check me-2"></i> Booking Appointment
             </a>
-            <!-- <a class="nav-link" href="#">
-                <i class="bi bi-calendar-check me-2"></i> Jadwal Praktek
+
+            <a class="nav-link {{ request()->routeIs('appointments.*') ? 'active' : '' }}" 
+                href="{{ route('appointments.index') }}">
+                    <i class="bi bi-journal-medical me-2"></i> Lihat Appointment
             </a>
-            <a class="nav-link" href="#">
-                <i class="bi bi-clock-history me-2"></i> Riwayat Transaksi
-            </a> -->
+            
         </nav>
     </div>
     

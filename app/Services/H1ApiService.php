@@ -482,5 +482,102 @@ class H1ApiService
         // Gunakan token admin kacirh1-api yang sudah disimpan di .env
         return env('KACIRH1_API_TOKEN');
     }
-    
+
+    /* ===================================================
+    * APPOINTMENT / MEDICAL TRANSACTIONS
+    * =================================================== */
+
+    /**
+     * Get customer's appointments from kacirh1-api
+     */
+    public function getCustomerAppointments($token, $customerId, $status = null)
+    {
+        try {
+            $kacirh1Token = $this->getKacirh1Token();
+            
+            $url = env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/medical-transactions';
+            
+            // Add query params if needed
+            $params = [];
+            if ($status) {
+                $params['status'] = $status;
+            }
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($kacirh1Token)
+                ->get($url, $params);
+
+            if ($response->successful()) {
+                $allTransactions = $response->json()['data'] ?? [];
+                
+                // Filter by customer (via pet_id)
+                // Ambil daftar pet customer untuk filter
+                $petsResult = $this->getPets($token);
+                $customerPetIds = [];
+                
+                if ($petsResult['success'] ?? false) {
+                    $pets = $petsResult['data']['data'] ?? [];
+                    foreach ($pets as $pet) {
+                        $petObj = is_object($pet) ? $pet : (object) $pet;
+                        if ($petObj->customer_id == $customerId) {
+                            $customerPetIds[] = $petObj->id;
+                        }
+                    }
+                }
+                
+                // Filter transactions by customer's pets
+                $customerTransactions = array_filter($allTransactions, function($transaction) use ($customerPetIds) {
+                    $trans = is_object($transaction) ? $transaction : (object) $transaction;
+                    return in_array($trans->pet_id, $customerPetIds);
+                });
+                
+                return [
+                    'success' => true,
+                    'data' => array_values($customerTransactions), // Re-index array
+                    'status' => $response->status(),
+                ];
+            }
+
+            return [
+                'success' => false,
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Customer Appointments Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil data appointment'],
+                'status' => 500,
+            ];
+        }
+    }
+
+    /**
+     * Get appointment detail by ID
+     */
+    public function getAppointmentById($appointmentId)
+    {
+        try {
+            $kacirh1Token = $this->getKacirh1Token();
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($kacirh1Token)
+                ->get(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/medical-transactions/' . $appointmentId);
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Appointment Detail Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil detail appointment'],
+                'status' => 500,
+            ];
+        }
+    }
+
 }

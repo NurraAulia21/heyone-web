@@ -43,4 +43,7 @@ Route::middleware('customer.auth')->group(function () {
     Route::post('/booking', [App\Http\Controllers\Dashboard\BookingController::class, 'store'])->name('booking.store');
     Route::get('/booking/success', [App\Http\Controllers\Dashboard\BookingController::class, 'success'])->name('booking.success');
     
+    Route::get('/appointments', [App\Http\Controllers\Dashboard\AppointmentController::class, 'index'])->name('appointments.index');
+    Route::get('/appointments/{id}', [App\Http\Controllers\Dashboard\AppointmentController::class, 'show'])->name('appointments.show');
+    
 });
