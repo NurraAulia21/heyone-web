@@ -65,7 +65,7 @@ class PetController extends Controller
 //         $pets[] = $petObj;
 //     }
 
-//     return view('dashboard.pet-list', compact('pets'));
+//     return view('dashboard.pet.pet-list', compact('pets'));
 // } 
 
 public function index(Request $request)
@@ -112,7 +112,7 @@ public function index(Request $request)
         $pets[] = $petObj;
     }
 
-    return view('dashboard.pet-list', compact('pets'));
+    return view('dashboard.pet.pet-list', compact('pets'));
 }
 
 
@@ -138,7 +138,7 @@ public function index(Request $request)
 
         $types = $typesRes['data']['data'] ?? $typesRes['data'] ?? [];
 
-        return view('dashboard.pet-create', compact('types'));
+        return view('dashboard.pet.pet-create', compact('types'));
     }
 
     /**
@@ -232,7 +232,7 @@ $validated['gender'] = $genderMap[strtolower($validated['gender'])] ?? $validate
 //     $pet = $petRes['data']['data'] ?? $petRes['data'] ?? [];
 //     $types = $typesRes['data']['data'] ?? $typesRes['data'] ?? [];
 
-//     return view('dashboard.pet-edit', compact('pet', 'types'));
+//     return view('dashboard.pet.pet-edit', compact('pet', 'types'));
 // }
 
 // public function edit(Request $request, $id)
@@ -250,7 +250,7 @@ $validated['gender'] = $genderMap[strtolower($validated['gender'])] ?? $validate
 //     $animalTypes = $typesResponse['data'] ?? [];
 //     dd($animalTypes);
 
-//     return view('dashboard.pet-edit', compact('pet', 'animalTypes'));
+//     return view('dashboard.pet.pet-edit', compact('pet', 'animalTypes'));
 // }
 
 
@@ -289,7 +289,7 @@ public function edit(Request $request, $id)
     $pet   = (object) $petArr;
     $petId = $id; // kirim eksplisit
 
-    return view('dashboard.pet-edit', compact('pet','animalTypes','petId'));
+    return view('dashboard.pet.pet-edit', compact('pet','animalTypes','petId'));
 }
 
 

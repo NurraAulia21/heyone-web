@@ -105,7 +105,7 @@
         </div>
         
         <nav class="nav flex-column">
-            <a class="nav-link active" href="{{ url('/dashboard') }}">
+            <a class="nav-link {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}">
                 <i class="bi bi-house-door me-2"></i> Dashboard
             </a>
              <a class="nav-link {{ request()->routeIs('pets.*') ? 'active' : '' }}" href="{{ route('pets.index') }}">
