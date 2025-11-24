@@ -101,7 +101,8 @@
                 $clinicObj = is_object($clinic) ? $clinic : (object) $clinic;
             @endphp
             <div class="col-12 col-md-6 col-xl-4">
-                <div class="card clinic-card">
+                <div class="card clinic-card" 
+                    onclick="window.location.href='{{ route('booking.schedules', $clinicObj->id) }}'">
                     <!-- Logo -->
                     <!-- <div class="clinic-logo">
                         @if(!empty($clinicObj->clinic_logo_url))
@@ -159,17 +160,14 @@
                         @endif
                     </div>
 
-                    <!-- Footer (Click Area) -->
-                    <a href="{{ route('booking.schedules', $clinicObj->id) }}" 
-                       class="card-footer text-decoration-none">
-                        <div class="d-flex justify-content-between align-items-center">
+                    <!-- Footer -->
+                        <div class="card-footer text-decoration-none d-flex justify-content-between align-items-center">
                             <span class="text-muted fw-semibold">
                                 <i class="bi bi-calendar-check me-2"></i>
                                 Lihat Jadwal
                             </span>
                             <i class="bi bi-arrow-right-circle-fill text-primary fs-5"></i>
                         </div>
-                    </a>
                 </div>
             </div>
         @empty

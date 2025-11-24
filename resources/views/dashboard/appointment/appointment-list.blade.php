@@ -33,6 +33,10 @@
             background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
             color: white;
         }
+        .status-cancelled {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
         .queue-number {
             font-size: 2rem;
             font-weight: bold;
@@ -89,6 +93,11 @@
                 <i class="bi bi-check-circle me-2"></i>
                 Selesai
             </a>
+            <a href="{{ route('appointments.index', ['status' => 'CANCELLED']) }}" 
+               class="btn btn-outline-primary filter-btn {{ $status === 'CANCELLED' ? 'active' : '' }}">
+                <i class="bi bi-x-circle me-2"></i>
+                Dibatalkan
+            </a>
         </div>
     </div>
 
@@ -132,11 +141,39 @@
                                         <i class="bi bi-person-badge text-muted me-2"></i>
                                         <strong>Dokter:</strong> {{ $appointment->schedule->enroll_doctor->doctor->name ?? 'N/A' }}
                                     </p>
+                                    
+                                    @php
+                                        // Gabungkan jadwal dengan tanggal + format Indonesia
+                                        $dayNames = [
+                                            1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu',
+                                            4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'
+                                        ];
+                                        
+                                        $monthNames = [
+                                            1 => 'Januari', 2 => 'Februari', 3 => 'Maret',
+                                            4 => 'April', 5 => 'Mei', 6 => 'Juni',
+                                            7 => 'Juli', 8 => 'Agustus', 9 => 'September',
+                                            10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+                                        ];
+                                        
+                                        $dayName = $dayNames[$appointment->schedule->day_of_week] ?? 'N/A';
+                                        
+                                        // Parse appointment_date
+                                        $appointmentDate = \Carbon\Carbon::parse($appointment->appointment_date);
+                                        $day = $appointmentDate->day;
+                                        $month = $monthNames[$appointmentDate->month];
+                                        $year = $appointmentDate->year;
+                                        
+                                        $formattedDate = "$day $month $year";
+                                        
+                                        $startTime = date('H:i', strtotime($appointment->schedule->start_time ?? '00:00:00'));
+                                        $endTime = date('H:i', strtotime($appointment->schedule->end_time ?? '00:00:00'));
+                                    @endphp
+                                    
+                                    <!-- Jadwal gabung dengan tanggal -->
                                     <p class="mb-0">
-                                        <i class="bi bi-calendar3 text-muted me-2"></i>
-                                        <strong>Jadwal:</strong> {{ $appointment->schedule->day_name ?? 'N/A' }}, 
-                                        {{ date('H:i', strtotime($appointment->schedule->start_time ?? '00:00:00')) }} - 
-                                        {{ date('H:i', strtotime($appointment->schedule->end_time ?? '00:00:00')) }}
+                                        <i class="bi bi-calendar-event text-muted me-2"></i>
+                                        <strong>Jadwal:</strong> {{ $dayName }}, {{ $formattedDate }}. Pukul {{ $startTime }} - {{ $endTime }}
                                     </p>
                                 </div>
 
@@ -166,21 +203,39 @@
                                             <i class="bi bi-check-circle me-1"></i>
                                             Selesai
                                         </span>
+                                    @elseif($appointment->status === 'CANCELLED')
+                                        <span class="status-badge status-cancelled">
+                                            <i class="bi bi-x-circle me-1"></i>
+                                            Dibatalkan
+                                        </span>
                                     @endif
                                 </div>
 
-                                <!-- Date -->
+                                <!-- Date Created -->
                                 <p class="text-muted small mb-2">
-                                    <i class="bi bi-calendar-event me-1"></i>
-                                    {{ date('d M Y', strtotime($appointment->created_at)) }}
+                                    <i class="bi bi-calendar-plus me-1"></i>
+                                    Dibuat: {{ date('d M Y', strtotime($appointment->created_at)) }}
                                 </p>
 
                                 <!-- Detail Button -->
                                 <a href="{{ route('appointments.show', $appointment->id) }}" 
-                                   class="btn btn-outline-primary btn-sm w-100">
+                                   class="btn btn-outline-primary btn-sm w-100 mb-2">
                                     <i class="bi bi-eye me-1"></i>
                                     Lihat Detail
                                 </a>
+
+                                <!-- Cancel Button (only for BOOKED status) -->
+                                @if($appointment->status === 'BOOKED')
+                                <form action="{{ route('appointments.cancel', $appointment->id) }}" 
+                                      method="POST" 
+                                      onsubmit="return confirm('Apakah Anda yakin ingin membatalkan appointment ini?')">
+                                    @csrf
+                                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">
+                                        <i class="bi bi-x-circle me-1"></i>
+                                        Batalkan
+                                    </button>
+                                </form>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -192,7 +247,11 @@
                     <i class="bi bi-journal-medical fs-1"></i>
                     <p class="mt-3">
                         @if($status)
-                            Tidak ada appointment dengan status {{ $status === 'BOOKED' ? 'Menunggu' : 'Selesai' }}
+                            Tidak ada appointment dengan status 
+                            @if($status === 'BOOKED') Menunggu
+                            @elseif($status === 'FINISHED') Selesai
+                            @else Dibatalkan
+                            @endif
                         @else
                             Belum ada appointment yang dibuat
                         @endif

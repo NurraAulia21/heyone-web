@@ -18,12 +18,13 @@
             box-shadow: 0 8px 16px rgba(102, 126, 234, 0.2);
             transform: translateY(-2px);
         }
-        .day-badge {
+        .day-date-badge {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 0.5rem 1rem;
+            padding: 0.75rem 1.25rem;
             border-radius: 0.5rem;
             font-weight: bold;
+            display: inline-block;
         }
         .time-badge {
             background: #f8f9fa;
@@ -74,11 +75,11 @@
                 <div class="card schedule-card h-100" 
                      onclick="window.location.href='{{ route('booking.create', $schedule->id) }}'">
                     <div class="card-body">
-                        <!-- Day & Room -->
+                        <!-- Day & Date -->
                         <div class="d-flex justify-content-between align-items-start mb-3">
-                            <span class="day-badge">
+                            <span class="day-date-badge">
                                 <i class="bi bi-calendar3 me-2"></i>
-                                {{ $schedule->day_name }}
+                                {{ $schedule->day_name }} | {{ $schedule->formatted_date }}
                             </span>
                             <span class="badge bg-info">
                                 <i class="bi bi-door-open me-1"></i>
@@ -99,9 +100,9 @@
                         <!-- Doctor Info -->
                         <div class="doctor-info">
                             <div class="d-flex align-items-center">
-                                <div class="bg-white rounded-circle p-3 me-3">
+                                <div class="bg-white rounded-circle p-1 me-1">
                                     @if(!empty($schedule->enroll_doctor->doctor->photo))
-                                        <img src="{{ asset('storage/' . $schedule->enroll_doctor->doctor->photo) }}" 
+                                        <img src="http://127.0.0.1:9000/storage/{{ $schedule->enroll_doctor->doctor->photo }}" 
                                              alt="Dr. Photo" 
                                              class="rounded-circle" 
                                              style="width: 50px; height: 50px; object-fit: cover;">
@@ -139,7 +140,7 @@
             <div class="col-12">
                 <div class="text-center text-muted py-5">
                     <i class="bi bi-calendar-x fs-1"></i>
-                    <p class="mt-3">Belum ada jadwal praktek aktif untuk klinik ini</p>
+                    <p class="mt-3">Tidak ada jadwal praktek tersedia dalam 7 hari ke depan untuk klinik ini</p>
                     <a href="{{ route('booking.index') }}" class="btn btn-primary mt-2">
                         Pilih Klinik Lain
                     </a>

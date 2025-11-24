@@ -46,4 +46,5 @@ Route::middleware('customer.auth')->group(function () {
     Route::get('/appointments', [App\Http\Controllers\Dashboard\AppointmentController::class, 'index'])->name('appointments.index');
     Route::get('/appointments/{id}', [App\Http\Controllers\Dashboard\AppointmentController::class, 'show'])->name('appointments.show');
     
+    Route::post('/appointments/{id}/cancel', [App\Http\Controllers\Dashboard\AppointmentController::class, 'cancel'])->name('appointments.cancel');
 });

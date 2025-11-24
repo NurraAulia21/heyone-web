@@ -64,6 +64,10 @@
             background: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
             color: white;
         }
+        .status-cancelled {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+        }
         .pet-photo {
             width: 100px;
             height: 100px;
@@ -72,6 +76,40 @@
             border: 3px solid #e9ecef;
         }
     </style>
+
+    @php
+        // ✅ Helper untuk format tanggal Indonesia
+        $dayNames = [
+            1 => 'Senin', 2 => 'Selasa', 3 => 'Rabu',
+            4 => 'Kamis', 5 => 'Jumat', 6 => 'Sabtu', 7 => 'Minggu'
+        ];
+        
+        $monthNames = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret',
+            4 => 'April', 5 => 'Mei', 6 => 'Juni',
+            7 => 'Juli', 8 => 'Agustus', 9 => 'September',
+            10 => 'Oktober', 11 => 'November', 12 => 'Desember'
+        ];
+        
+        $dayName = $dayNames[$appointment->schedule->day_of_week] ?? 'N/A';
+        
+        // Parse appointment_date
+        $appointmentDate = \Carbon\Carbon::parse($appointment->appointment_date);
+        $day = $appointmentDate->day;
+        $month = $monthNames[$appointmentDate->month];
+        $year = $appointmentDate->year;
+        
+        $formattedAppointmentDate = "$day $month $year";
+        
+        // Parse created_at
+        $createdDate = \Carbon\Carbon::parse($appointment->created_at);
+        $createdDay = $createdDate->day;
+        $createdMonth = $monthNames[$createdDate->month];
+        $createdYear = $createdDate->year;
+        $createdTime = $createdDate->format('H:i');
+        
+        $formattedCreatedDate = "$createdDay $createdMonth $createdYear, $createdTime";
+    @endphp
 
     <!-- Back Button -->
     <div class="mb-4">
@@ -84,6 +122,13 @@
     @if(session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    @endif
+
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            {{ session('success') }}
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     @endif
@@ -111,12 +156,31 @@
                                 <i class="bi bi-check-circle me-2"></i>
                                 Selesai
                             </span>
+                        @elseif($appointment->status === 'CANCELLED')
+                            <span class="status-badge-large status-cancelled">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Dibatalkan
+                            </span>
                         @endif
                         
                         <p class="text-muted mt-3 mb-0">
-                            <i class="bi bi-calendar-event me-1"></i>
-                            Dibuat: {{ date('d M Y, H:i', strtotime($appointment->created_at)) }}
+                            <i class="bi bi-calendar-plus me-1"></i>
+                            Dibuat: {{ $formattedCreatedDate }}
                         </p>
+
+                        <!-- Cancel Button -->
+                        @if($appointment->status === 'BOOKED')
+                        <form action="{{ route('appointments.cancel', $appointment->id) }}" 
+                              method="POST" 
+                              class="mt-3"
+                              onsubmit="return confirm('Apakah Anda yakin ingin membatalkan appointment ini?')">
+                            @csrf
+                            <button type="submit" class="btn btn-danger w-100">
+                                <i class="bi bi-x-circle me-2"></i>
+                                Batalkan Appointment
+                            </button>
+                        </form>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -172,15 +236,12 @@
                         </h5>
                     </div>
 
+                    <!-- Jadwal gabung dengan format Indonesia -->
                     <div class="info-row">
-                        <div class="info-label">Hari</div>
-                        <div class="info-value">{{ $appointment->schedule->day_name ?? 'N/A' }}</div>
-                    </div>
-
-                    <div class="info-row">
-                        <div class="info-label">Jam Praktek</div>
+                        <div class="info-label">Jadwal Appointment</div>
                         <div class="info-value">
-                            <i class="bi bi-clock me-2"></i>
+                            <i class="bi bi-calendar-event me-2"></i>
+                            {{ $dayName }}, {{ $formattedAppointmentDate }}. Pukul 
                             {{ date('H:i', strtotime($appointment->schedule->start_time ?? '00:00:00')) }} - 
                             {{ date('H:i', strtotime($appointment->schedule->end_time ?? '00:00:00')) }} WIB
                         </div>

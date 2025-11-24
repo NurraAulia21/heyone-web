@@ -5,6 +5,7 @@ namespace App\Services;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
+
 class H1ApiService
 {
     protected $baseUrl;
@@ -58,7 +59,6 @@ class H1ApiService
 
             $responseData = $response->json();
 
-            // Handle response dari h1-api
             if ($response->successful() && isset($responseData['status']) && $responseData['status'] === 'success') {
                 return [
                     'success' => true,
@@ -67,7 +67,6 @@ class H1ApiService
                 ];
             }
 
-            // Handle validation errors atau errors lainnya
             return [
                 'success' => false,
                 'data' => $responseData ?? ['message' => 'Registration failed'],
@@ -137,9 +136,6 @@ class H1ApiService
      * PET MANAGEMENT
      * =================================================== */
 
-    /**
-     * Ambil semua data peliharaan
-     */
     protected function apiUrl($path)
     {
         return rtrim($this->baseUrl, '/') . '/api' . $path;
@@ -167,20 +163,14 @@ class H1ApiService
         }
     }
 
-    /**
-     * Simpan data peliharaan baru
-     */
     public function createPet($token, $data)
     {
         try {
-
-            // Debug: tampilkan URL dan payload
             Log::info('DEBUG createPet URL:', [
-        'baseUrl' => $this->baseUrl,
-        'full_url' => $this->baseUrl . '/pets',
-        'data' => $data
-    ]);
-
+                'baseUrl' => $this->baseUrl,
+                'full_url' => $this->baseUrl . '/pets',
+                'data' => $data
+            ]);
 
             $response = Http::withHeaders([
                 'Authorization' => 'Bearer ' . $token,
@@ -212,13 +202,6 @@ class H1ApiService
         }
     }
 
-
-    /**
-     * Ambil detail peliharaan berdasarkan ID
-     */
-    
-
-    // H1ApiService.php
     public function getPetById($token, $id)
     {
         try {
@@ -226,17 +209,18 @@ class H1ApiService
                             ->acceptJson()
                             ->get($this->apiUrl('/pets/' . $id));
 
-            $json = $response->json();                 // bisa {"data": {...}} atau {...}
-            $pet  = $json['data'] ?? $json;            // flatten
+            $json = $response->json();
+            $pet  = $json['data'] ?? $json;
 
-            // Normalisasi tanggal (opsional)
             if (!empty($pet['birth_date'])) {
-                try { $pet['birth_date'] = \Carbon\Carbon::parse($pet['birth_date'])->toDateString(); } catch (\Exception $e) {}
+                try { 
+                    $pet['birth_date'] = \Carbon\Carbon::parse($pet['birth_date'])->toDateString(); 
+                } catch (\Exception $e) {}
             }
 
             return [
                 'success' => $response->successful(),
-                'data'    => $pet,                      // <- langsung objek hewan
+                'data'    => $pet,
                 'status'  => $response->status(),
             ];
         } catch (\Exception $e) {
@@ -249,16 +233,12 @@ class H1ApiService
         }
     }
 
-    /**
-     * Update data peliharaan
-     */
     public function updatePet($token, $id, $data)
     {
         try {
             $url = $this->apiUrl('/pets/' . $id);
             Log::info('UPDATE PET - URL:', ['url' => $url]);
             Log::info('UPDATE PET - payload: ' . json_encode($data));
-
 
             if (! $token) {
                 Log::warning('UPDATE PET - No token provided');
@@ -271,8 +251,8 @@ class H1ApiService
 
             $response = Http::timeout($this->timeout)
                 ->withToken($token)
-                ->accept('application/json')    // penting agar backend kembalikan JSON (jangan HTML redirect)
-                ->put($url, $data);              // PUT ok karena route mendukung PUT|PATCH
+                ->accept('application/json')
+                ->put($url, $data);
 
             Log::info('UPDATE PET - status:', ['status' => $response->status()]);
             Log::info('UPDATE PET - raw body:', ['body' => $response->body()]);
@@ -291,7 +271,7 @@ class H1ApiService
             ];
         }
     }
-    // bagian sini: tambahkan method ini ke H1ApiService
+
     public function updatePetWithFile($token, $id, $data, $file)
     {
         try {
@@ -308,7 +288,6 @@ class H1ApiService
                 ];
             }
 
-            // agar backend menerima multipart + dianggap sebagai PUT, kirim _method=PUT
             $multipartData = $data;
             $multipartData['_method'] = 'PUT';
 
@@ -335,9 +314,6 @@ class H1ApiService
         }
     }
 
-    /**
-     * Hapus data peliharaan
-     */
     public function deletePet($token, $id)
     {
         try {
@@ -364,9 +340,6 @@ class H1ApiService
      * ANIMAL TYPE MANAGEMENT
      * =================================================== */
 
-    /**
-     * Ambil semua jenis hewan
-     */
     public function getAnimalTypes($token)
     {
         try {
@@ -393,9 +366,6 @@ class H1ApiService
     * KACIRH1-API INTEGRATION (Clinic & Booking)
     * =================================================== */
 
-    /**
-     * Get all clinics from kacirh1-api
-     */
     public function getClinics()
     {
         try {
@@ -420,9 +390,6 @@ class H1ApiService
         }
     }
 
-    /**
-     * Get schedules by clinic ID from kacirh1-api
-     */
     public function getSchedulesByClinic($clinicId)
     {
         try {
@@ -448,8 +415,42 @@ class H1ApiService
     }
 
     /**
-     * Create medical transaction (booking) in kacirh1-api
+     * Get schedule by ID from kacirh1-api
      */
+    public function getScheduleById($scheduleId)
+    {
+        try {
+            $token = $this->getKacirh1Token();
+            
+            Log::info('Fetching schedule by ID', [
+                'schedule_id' => $scheduleId,
+                'url' => env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/schedules/' . $scheduleId
+            ]);
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->get(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/schedules/' . $scheduleId);
+
+            Log::info('Schedule API response', [
+                'status' => $response->status(),
+                'body' => $response->json()
+            ]);
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Get Schedule By ID Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal mengambil detail jadwal'],
+                'status' => 500,
+            ];
+        }
+    }
+
     public function createBooking($data)
     {
         try {
@@ -474,12 +475,8 @@ class H1ApiService
         }
     }
 
-    /**
-     * Get kacirh1-api token (admin token)
-     */
     private function getKacirh1Token()
     {
-        // Gunakan token admin kacirh1-api yang sudah disimpan di .env
         return env('KACIRH1_API_TOKEN');
     }
 
@@ -487,9 +484,6 @@ class H1ApiService
     * APPOINTMENT / MEDICAL TRANSACTIONS
     * =================================================== */
 
-    /**
-     * Get customer's appointments from kacirh1-api
-     */
     public function getCustomerAppointments($token, $customerId, $status = null)
     {
         try {
@@ -497,7 +491,6 @@ class H1ApiService
             
             $url = env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/medical-transactions';
             
-            // Add query params if needed
             $params = [];
             if ($status) {
                 $params['status'] = $status;
@@ -510,8 +503,6 @@ class H1ApiService
             if ($response->successful()) {
                 $allTransactions = $response->json()['data'] ?? [];
                 
-                // Filter by customer (via pet_id)
-                // Ambil daftar pet customer untuk filter
                 $petsResult = $this->getPets($token);
                 $customerPetIds = [];
                 
@@ -525,7 +516,6 @@ class H1ApiService
                     }
                 }
                 
-                // Filter transactions by customer's pets
                 $customerTransactions = array_filter($allTransactions, function($transaction) use ($customerPetIds) {
                     $trans = is_object($transaction) ? $transaction : (object) $transaction;
                     return in_array($trans->pet_id, $customerPetIds);
@@ -533,7 +523,7 @@ class H1ApiService
                 
                 return [
                     'success' => true,
-                    'data' => array_values($customerTransactions), // Re-index array
+                    'data' => array_values($customerTransactions),
                     'status' => $response->status(),
                 ];
             }
@@ -553,9 +543,6 @@ class H1ApiService
         }
     }
 
-    /**
-     * Get appointment detail by ID
-     */
     public function getAppointmentById($appointmentId)
     {
         try {
@@ -580,4 +567,30 @@ class H1ApiService
         }
     }
 
+    /**
+     * Cancel appointment
+     */
+    public function cancelAppointment($appointmentId)
+    {
+        try {
+            $token = $this->getKacirh1Token();
+            
+            $response = Http::timeout($this->timeout)
+                ->withToken($token)
+                ->post(env('KACIRH1_API_URL', 'http://127.0.0.1:9000') . '/api/medical-transactions/' . $appointmentId . '/cancel');
+
+            return [
+                'success' => $response->successful(),
+                'data' => $response->json(),
+                'status' => $response->status(),
+            ];
+        } catch (\Exception $e) {
+            Log::error('Cancel Appointment Error: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'data' => ['message' => 'Gagal membatalkan appointment'],
+                'status' => 500,
+            ];
+        }
+    }
 }

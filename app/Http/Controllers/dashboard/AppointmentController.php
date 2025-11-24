@@ -139,4 +139,27 @@ class AppointmentController extends Controller
 
         return view('dashboard.appointment.appointment-detail', compact('appointment'));
     }
+
+    /**
+     * Cancel appointment
+     */
+    public function cancel(Request $request, $id)
+    {
+        $token = $request->session()->get('customer_token');
+
+        if (!$token) {
+            return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        // Call API to cancel appointment
+        $result = $this->apiService->cancelAppointment($id);
+
+        if (!($result['success'] ?? false)) {
+            $message = $result['data']['message'] ?? 'Gagal membatalkan appointment';
+            Log::error('Cancel Appointment failed: ' . $message);
+            return back()->with('error', $message);
+        }
+
+        return redirect()->route('appointments.index')->with('success', 'Appointment berhasil dibatalkan');
+    }
 }

@@ -18,13 +18,26 @@
             border-radius: 0.5rem;
             margin-bottom: 1.5rem;
         }
-        .info-badge {
+        .schedule-summary {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             color: white;
-            padding: 0.5rem 1rem;
-            border-radius: 0.5rem;
-            display: inline-block;
-            margin-bottom: 0.5rem;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        .schedule-summary .info-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .schedule-summary .info-item:last-child {
+            margin-bottom: 0;
+        }
+        .schedule-summary .info-item i {
+            font-size: 1.25rem;
+            margin-right: 0.75rem;
+            width: 25px;
+            text-align: center;
         }
     </style>
 
@@ -64,13 +77,96 @@
     <!-- Form -->
     <div class="row justify-content-center">
         <div class="col-12 col-lg-8">
+            <!-- Schedule Summary
+            @if(isset($schedule))
+            <div class="schedule-summary">
+                <h5 class="fw-bold mb-3">
+                    <i class="bi bi-calendar-check me-2"></i>
+                    Ringkasan Jadwal yang Dipilih
+                </h5>
+                <div class="info-item">
+                    <i class="bi bi-hospital"></i>
+                    <div>
+                        <div class="fw-bold">{{ $schedule->enroll_doctor->clinic->name }}</div>
+                        <small>{{ $schedule->enroll_doctor->clinic->address }}</small>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="bi bi-person-badge"></i>
+                    <div>
+                        <div class="fw-bold">{{ $schedule->enroll_doctor->doctor->name }}</div>
+                        <small>{{ $schedule->enroll_doctor->doctor->specialization }}</small>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="bi bi-calendar3"></i>
+                    <div>
+                        <span class="fw-bold">{{ $schedule->day_name }}, {{ $schedule->formatted_date }}</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="bi bi-clock"></i>
+                    <div>
+                        <span class="fw-bold">
+                            {{ date('H:i', strtotime($schedule->start_time)) }} - 
+                            {{ date('H:i', strtotime($schedule->end_time)) }} WIB
+                        </span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <i class="bi bi-door-open"></i>
+                    <div>
+                        <span class="fw-bold">Ruang {{ $schedule->room }}</span>
+                    </div>
+                </div>
+            </div>
+            @endif -->
+
             <div class="card booking-form-card">
                 <div class="card-body p-4">
                     <form action="{{ route('booking.store') }}" method="POST">
                         @csrf
                         
-                        <!-- Hidden Schedule ID -->
+                        <!-- Hidden Fields -->
                         <input type="hidden" name="schedule_id" value="{{ $scheduleId }}">
+                        
+                        <!-- appointment_date sudah otomatis dari controller -->
+                        @if(isset($schedule->appointment_date))
+                            <input type="hidden" name="appointment_date" value="{{ $schedule->appointment_date }}">
+                        @endif
+
+                        <!-- Schedule Summary -->
+                        @if(isset($schedule))
+                        <div class="form-section">
+                            <h5 class="fw-bold mb-3">
+                                <i class="bi bi-calendar-check me-2 text-primary"></i>
+                                Ringkasan Jadwal yang Dipilih
+                            </h5>
+                            <div class="info-item d-flex align-items-center">
+                                <span class="bi bi-hospital me-2 fw-bold"></span>
+                                <span>{{ $schedule->enroll_doctor->clinic->name }}</span>
+                            </div>
+                            <div class="info-item d-flex align-items-center">
+                                <span class="bi bi-person-badge me-2 fw-bold"></span>
+                                <span>{{ $schedule->enroll_doctor->doctor->name }}</span>
+                            </div>
+                            <div class="info-item d-flex align-items-center">
+                                <span class="bi bi-calendar3 me-2 fw-bold"></span>
+                                <span>{{ $schedule->day_name }}, {{ $schedule->formatted_date }}</span>
+                            </div>
+                            <div class="info-item d-flex align-items-center">
+                                <span class="bi bi-clock me-2 fw-bold"></span>
+                                <span>
+                                    {{ date('H:i', strtotime($schedule->start_time)) }} -
+                                    {{ date('H:i', strtotime($schedule->end_time)) }} WIB
+                                </span>
+                            </div>
+                            <div class="info-item d-flex align-items-center">
+                                <span class="bi bi-door-open me-2 fw-bold"></span>
+                                <span>Ruang {{ $schedule->room }}</span>
+                            </div>
+                        </div>
+                        @endif
 
                         <!-- Section: Pilih Peliharaan -->
                         <div class="form-section">
