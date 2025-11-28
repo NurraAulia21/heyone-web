@@ -44,7 +44,7 @@ class BookingController extends Controller
 
     /**
      * Step 2: Tampilkan jadwal praktek untuk klinik yang dipilih
-     * Generate tanggal 7 hari ke depan + filter jadwal yang sudah lewat
+     * ✅ FIX: Hanya tampilkan jadwal yang belum terlewat dalam 7 hari ke depan
      */
     public function schedules(Request $request, $clinicId)
     {
@@ -81,16 +81,17 @@ class BookingController extends Controller
             $schedule->enroll_doctor->doctor = (object) $schedule->enroll_doctor->doctor;
             $schedule->enroll_doctor->clinic = (object) $schedule->enroll_doctor->clinic;
             
-            // Hitung tanggal terdekat dalam 7 hari ke depan
+            // ✅ FIX: Hitung tanggal terdekat dalam 7 hari ke depan
+            // HANYA tampilkan jika jadwal belum terlewat
             $nextDate = $this->getNextAvailableDate($schedule->day_of_week, $schedule->start_time);
             
-            // Skip jika tidak ada tanggal tersedia dalam 7 hari
+            // Skip jika tidak ada tanggal tersedia dalam 7 hari (jadwal hari ini sudah lewat)
             if (!$nextDate) {
                 continue;
             }
             
             $schedule->appointment_date = $nextDate->toDateString(); // Y-m-d
-            $schedule->formatted_date = $nextDate->format('d/m/Y'); // 26/11/2025
+            $schedule->formatted_date = $nextDate->format('d/m/Y'); // 27/11/2025
             
             $filteredSchedules[] = $schedule;
         }
@@ -102,34 +103,40 @@ class BookingController extends Controller
     }
 
     /**
-     * Helper untuk cari tanggal terdekat dalam 7 hari ke depan
-     * yang belum terlewat (cek hari + jam)
+     * ✅ FIX: Helper untuk cari tanggal terdekat dalam 7 hari ke depan
+     * HANYA return tanggal jika jadwal belum terlewat
      */
     private function getNextAvailableDate($dayOfWeek, $startTime)
     {
         $now = Carbon::now();
         $targetDate = null;
         
-        // Loop 14 hari untuk pastikan dapat minimal 1 tanggal
-        for ($i = 0; $i <= 14; $i++) {
+        // ✅ FIX: Loop HANYA 7 hari ke depan (bukan 14)
+        for ($i = 0; $i <= 6; $i++) {
             $checkDate = $now->copy()->addDays($i);
             
             // Cek apakah hari cocok (1=Senin, 7=Minggu)
             if ($checkDate->dayOfWeekIso == $dayOfWeek) {
-                // Cek apakah jam praktek belum lewat (jika hari ini)
+                
+                // ✅ FIX: Jika hari ini, cek jam praktek belum lewat
                 if ($i == 0) {
                     $practiceDateTime = Carbon::parse($checkDate->toDateString() . ' ' . $startTime);
+                    
                     if ($now->greaterThanOrEqualTo($practiceDateTime)) {
-                        // Jadwal hari ini sudah lewat, skip
-                        continue;
+                        // Jadwal hari ini sudah lewat, SKIP (jangan ambil minggu depan)
+                        Log::info('Schedule skipped - already passed today', [
+                            'day_of_week' => $dayOfWeek,
+                            'start_time' => $startTime,
+                            'now' => $now->format('Y-m-d H:i:s'),
+                            'practice_time' => $practiceDateTime->format('Y-m-d H:i:s')
+                        ]);
+                        return null; // ← RETURN NULL, bukan continue
                     }
                 }
                 
-                // Ambil tanggal ini jika dalam range 7 hari
-                if ($i <= 7) {
-                    $targetDate = $checkDate;
-                    break;
-                }
+                // Ambil tanggal ini (dalam 7 hari & belum lewat)
+                $targetDate = $checkDate;
+                break;
             }
         }
         
@@ -138,7 +145,6 @@ class BookingController extends Controller
 
     /**
      * Step 3: Tampilkan form booking
-     * Ambil schedule dari API, bukan dari query param
      */
     public function create(Request $request, $scheduleId)
     {
@@ -148,7 +154,7 @@ class BookingController extends Controller
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu.');
         }
 
-        // Ambil detail schedule dari kacirh1-api
+        // ✅ Ambil detail schedule dari kacirh1-api
         $scheduleResult = $this->apiService->getScheduleById($scheduleId);
         
         if (!($scheduleResult['success'] ?? false)) {
@@ -190,11 +196,11 @@ class BookingController extends Controller
             }
         }
         
-        // Hitung appointment_date (tanggal terdekat dalam 7 hari)
+        // ✅ FIX: Hitung appointment_date (tanggal terdekat dalam 7 hari)
         $appointmentDate = $this->getNextAvailableDate($schedule->day_of_week, $schedule->start_time);
         
         if (!$appointmentDate) {
-            return back()->with('error', 'Tidak ada jadwal tersedia dalam 7 hari ke depan');
+            return back()->with('error', 'Tidak ada jadwal tersedia dalam 7 hari ke depan (jadwal hari ini sudah lewat)');
         }
         
         $schedule->appointment_date = $appointmentDate->toDateString();
